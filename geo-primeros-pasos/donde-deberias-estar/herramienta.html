@@ -314,7 +314,7 @@
       <button class="nav" id="export-json">Descargar mi trabajo</button>
       <button class="nav" id="import-json">Abrir un trabajo guardado</button>
       <button class="nav" id="reset">Empezar con otra URL</button>
-      <input type="file" id="file" accept="application/json" hidden>
+      <input type="file" id="file" accept="application/json,.json,.csv,text/csv" hidden>
       <a class="side-brand" href="../../herramientas/">Más herramientas<svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     </div>
   </aside>
@@ -540,7 +540,7 @@ function renderGuide() {
     { t: 'Exporta las consultas', sub: 'Exportar → Descargar CSV. Descomprime el ZIP: necesitas el archivo Consultas.' },
     { t: 'Copia el prompt y pásaselo a tu IA', sub: 'Adjunta también el archivo Consultas.',
       do: `<div class="filled"><pre id="filled">${filledPrompt(true)}</pre><div class="filled-foot"><button class="btn btn--primary btn--sm" id="copy-filled">Copiar prompt</button></div></div>` },
-    { t: 'Importa el CSV que te ha dado la IA', sub: 'Guarda su respuesta como archivo .csv e impórtalo. Después, borra las preguntas que tu cliente nunca haría. Si ya lo tienes hecho a mano, importa tu hoja con las columnas Pregunta, Dónde y URL citada: trae también las fuentes.',
+    { t: 'Importa el CSV que te ha dado la IA', sub: 'Guarda su respuesta como archivo .csv e impórtalo. Después, borra las preguntas que tu cliente nunca haría.',
       do: '<button class="btn btn--secondary btn--sm" data-import>Importar CSV</button>' },
   ]
   return `<ol class="guide">${items.map((it, j) => `
@@ -863,6 +863,7 @@ function fromCSV(cols, rows) {
 }
 // La hoja hecha a mano: una fila por fuente, con la pregunta, dónde se hizo y la URL citada (y, si se quiere, el tipo de web).
 // De una sola vez rellena las preguntas (paso 2), sus fuentes (paso 3) y el tipo de cada web (paso 4). Las demás columnas se ignoran.
+// No tiene botón propio: se abre con «Abrir un trabajo guardado», que admite el trabajo descargado (.json) o esta hoja (.csv).
 const HOJA = { pregunta: ['pregunta', 'preguntas'], buscador: ['donde', 'buscador', 'ia'], url: ['url citada', 'url', 'fuente', 'url que cita', 'enlace'], tipo: ['tipo', 'tipo de web'], origen: ['consulta de origen', 'origen'] }
 const engineOf = (x) => { const n = norm(x); return /chatgpt|openai/.test(n) ? 'ChatGPT' : /google|modo ia|resumen|overview/.test(n) ? 'Modo IA' : '' }
 const tipoOf = (x) => { const n = norm(x); return (TIPOS.find(([k, l]) => n === k || n === norm(l)) || [/competi/.test(n) ? 'competidor' : /tienda|marketplace/.test(n) ? 'tienda' : /compara/.test(n) ? 'comparador' : /directorio/.test(n) ? 'directorio' : /medio|blog|prensa/.test(n) ? 'medio' : /foro|red/.test(n) ? 'foro' : ''])[0] }
@@ -945,17 +946,6 @@ function render() {
   wireIntro(main)
   if (step.guide) wireGuide(main)
   main.querySelectorAll('[data-import]').forEach((imp) => imp.onclick = () => pickCSV((rows) => {
-    // En el paso 2, una hoja con la columna de la URL citada trae también las fuentes: se importa todo de una vez.
-    const hoja = step.id === 'preguntas' ? importHoja(rows) : null
-    if (hoja) {
-      if (!hoja.preguntas && !hoja.fuentes && !hoja.fuera) { alert('La hoja no trae ninguna fila nueva.'); return }
-      const list = data.checks.preguntas ||= []; if (!list.includes(4)) list.push(4)
-      tiposOn = Object.keys(data.tipos || {}).length > 0
-      if (hoja.fuentes) view = 'tareas'
-      save(); render()
-      if (hoja.fuera) alert(`He importado ${hoja.fuentes} ${hoja.fuentes === 1 ? 'fuente' : 'fuentes'}. Se ${hoja.fuera === 1 ? 'ha quedado fuera 1 fila' : `han quedado fuera ${hoja.fuera} filas`}: la URL no es la de la fuente o no pone si es ChatGPT o Google.`)
-      return
-    }
     const added = fromCSV(step.cols, rows)
     if (!added.length) { alert('No he encontrado columnas que encajen. La primera fila del CSV tiene que ser la cabecera: ' + step.cols.map((c) => c.label).join(';')); return }
     data[step.id].push(...added)
@@ -973,7 +963,21 @@ document.getElementById('import-json').onclick = () => document.getElementById('
 document.getElementById('file').onchange = async (e) => {
   const f = e.target.files[0]
   if (!f) return
-  try { data = { ...blank(), ...JSON.parse(await f.text()) }; tiposOn = Object.keys(data.tipos || {}).length > 0; save(); render() } catch { alert('Ese archivo no es un trabajo guardado con esta herramienta.') }
+  const text = await f.text()
+  // Un CSV es la hoja hecha a mano: se suma a lo que ya haya, sin duplicar. Cualquier otra cosa es el trabajo descargado, que lo sustituye.
+  if (/\.csv$/i.test(f.name) || !text.trim().startsWith('{')) {
+    const hoja = importHoja(parseCSV(text))
+    if (!hoja) alert('No encuentro las columnas de la hoja. La primera fila tiene que llevar Pregunta, Dónde y URL citada.')
+    else if (!hoja.preguntas && !hoja.fuentes && !hoja.fuera) alert('La hoja no trae ninguna fila nueva.')
+    else {
+      tiposOn = Object.keys(data.tipos || {}).length > 0
+      view = !isDone('productos') ? 'productos' : hoja.fuentes || isDone('fuentes') ? 'tareas' : 'preguntas'
+      save(); render()
+      if (hoja.fuera) alert(`He importado ${hoja.fuentes} ${hoja.fuentes === 1 ? 'fuente' : 'fuentes'}. Se ${hoja.fuera === 1 ? 'ha quedado fuera 1 fila' : `han quedado fuera ${hoja.fuera} filas`}: la URL no es la de la fuente o no pone si es ChatGPT o Google.`)
+    }
+  } else {
+    try { data = { ...blank(), ...JSON.parse(text) }; tiposOn = Object.keys(data.tipos || {}).length > 0; save(); render() } catch { alert('Ese archivo no es un trabajo guardado con esta herramienta.') }
+  }
   e.target.value = ''
 }
 document.getElementById('reset').onclick = () => {
