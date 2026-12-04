@@ -750,7 +750,7 @@ function renderTasks() {
   const resumen = tiposOn && (list.length || mine) ? `
     <p class="tipos-sum">
       ${mine ? pill('tuya', 'Tuya') : ''}
-      ${TIPOS.filter(([k]) => cuenta[k]).map(([k, l]) => pill(k, l)).join('')}
+      ${TIPOS.filter(([k]) => cuenta[k]).sort((a, b) => cuenta[b[0]] - cuenta[a[0]]).map(([k, l]) => pill(k, l)).join('')}
       ${sinMarcar ? pill('sin', 'Sin marcar') : ''}
       ${tipoFiltro ? '<button class="link" data-filtro="">Ver todas</button>' : ''}
     </p>` : ''
