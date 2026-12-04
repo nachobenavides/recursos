@@ -203,7 +203,39 @@
   .rank__more a:hover { color: var(--fg-strong); text-decoration: underline; }
   .rank__more p { margin: 0; min-width: 0; font-size: 13px; line-height: 1.45; color: var(--fg); }
   .rank--mine { opacity: 0.6; }
-  @media (max-width: 860px) { .qhead { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; flex-wrap: wrap; } .qactions { gap: 14px; } .rank__row { grid-template-columns: 28px minmax(0, 1fr) 0 64px 20px; } .rank__bar, .rank__eng, .rank-cols { display: none; } .rank__more { grid-template-columns: 1fr; margin-left: 4px; } }
+  /* Tipo de web: un modo que se activa en la lista. Cada fila gana un desplegable a la derecha y arriba sale el recuento. */
+  .rank-actions { display: flex; align-items: center; gap: 20px; }
+  .link.is-on { color: var(--fg-strong); }
+  .tipos-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 18px; }
+  .tipos-sum .qcount { font-size: 12px; padding: 4px 10px; }
+  .tipos-sum .qcount b { margin-left: 6px; font-weight: 500; color: var(--fg-strong); }
+  .tipos-sum button.qcount { background: transparent; cursor: pointer; transition: border-color 150ms var(--ease), background-color 150ms var(--ease), color 150ms var(--ease); }
+  .tipos-sum button.qcount:hover { border-color: var(--border-strong); color: var(--fg-strong); }
+  .tipos-sum button.qcount.is-on { border-color: var(--fg-strong); background: rgba(255, 255, 255, 0.08); color: var(--fg-strong); }
+  .tipos-sum .link { margin-left: 6px; }
+  .ranking.is-tipos .rank { display: grid; grid-template-columns: minmax(0, 1fr) 208px; align-items: center; column-gap: 12px; }
+  .ranking.is-tipos .rank__more { grid-column: 1 / -1; }
+  .rank-cols.is-tipos { padding-right: 224px; }
+  .rank__tipo { justify-self: end; }
+  .tipo { position: relative; width: 196px; }
+  .tipo__btn { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 34px; padding: 0 12px 0 14px; border: 1px solid var(--border); border-radius: var(--r-full); font-size: 13px; color: var(--fg-muted); transition: border-color 150ms var(--ease), color 150ms var(--ease), background-color 150ms var(--ease); }
+  .tipo__btn:hover, .tipo__btn:focus-visible, .tipo.is-open .tipo__btn { border-color: var(--border-strong); color: var(--fg-strong); }
+  .tipo__btn.is-set { color: var(--fg-strong); border-color: var(--border-strong); }
+  .tipo__btn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tipo__btn svg { flex: none; width: 14px; height: 14px; color: var(--fg-muted); transition: transform 200ms var(--ease); }
+  .tipo.is-open .tipo__btn svg { transform: rotate(180deg); }
+  .tipo__menu { display: none; position: absolute; z-index: 20; top: calc(100% + 6px); right: 0; width: 220px; margin: 0; padding: 5px; list-style: none; border: 1px solid var(--border-strong); border-radius: var(--r-lg); background: #161616; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55); }
+  .tipo.is-open .tipo__menu { display: block; }
+  .tipo.is-up .tipo__menu { top: auto; bottom: calc(100% + 6px); }
+  .tipo__menu button { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: var(--r-md); font-size: 13px; color: var(--fg); }
+  .tipo__menu button:hover, .tipo__menu button:focus-visible { background: rgba(255, 255, 255, 0.07); color: var(--fg-strong); }
+  .tipo__menu button[aria-selected="true"] { color: var(--fg-strong); }
+  .tipo__menu button svg { flex: none; width: 14px; height: 14px; visibility: hidden; }
+  .tipo__menu button[aria-selected="true"] svg { visibility: visible; }
+  .tipo__menu .tipo__clear { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--border); }
+  .tipo__menu .tipo__clear button { color: var(--fg-muted); }
+  .rank__tipo .qcount { display: inline-block; }
+  @media (max-width: 860px) { .qhead { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; flex-wrap: wrap; } .qactions { gap: 14px; } .rank__row { grid-template-columns: 28px minmax(0, 1fr) 0 64px 20px; } .rank__bar, .rank__eng, .rank-cols { display: none; } .rank__more { grid-template-columns: 1fr; margin-left: 4px; } .ranking.is-tipos .rank { grid-template-columns: minmax(0, 1fr); } .rank__tipo { justify-self: start; margin: 0 0 12px 44px; } .tipo__menu { right: auto; left: 0; } .rank-head { flex-wrap: wrap; } }
   .prompt { margin: 0 0 28px; border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; }
   .prompt__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 18px 20px; border-bottom: 1px solid var(--border); }
   .prompt__head strong { display: block; margin-top: 6px; font-size: 16px; font-weight: 500; color: var(--fg-strong); }
@@ -313,7 +345,6 @@ const STEPS = [
   {
     id: 'fuentes', title: 'Haz las preguntas y apunta las fuentes', short: 'Webs citadas',
     cols: [{ k: 'pregunta', label: 'Pregunta' }, { k: 'buscador', label: 'Dónde' }, { k: 'url', label: 'URL citada' }, { k: 'web', label: 'Web' }],
-    help: ['En una ventana privada, sin iniciar sesión.', 'Pega la URL de cada fuente. Si una web sale varias veces, apunta solo su página más relevante.', 'Apunta solo las webs donde podrías aparecer: ni las de tu competencia ni las imposibles, como un vídeo ya publicado.'],
     ask: true,
   },
 ]
@@ -339,7 +370,7 @@ Devuélveme solo un CSV separado por punto y coma, con esta cabecera exacta:
 Pregunta;Consulta de origen` },
 ]
 
-const blank = () => ({ ...Object.fromEntries(STEPS.map((s) => [s.id, []])), checks: {} })
+const blank = () => ({ ...Object.fromEntries(STEPS.map((s) => [s.id, []])), checks: {}, tipos: {} })
 const load = () => { try { return { ...blank(), ...JSON.parse(localStorage.getItem(KEY)) } } catch { return blank() } }
 let data = load()
 // Se puede entrar directamente a una vista desde un enlace: seguimiento.html#prompts
@@ -545,7 +576,6 @@ function renderForm(step) {
   return `
     ${intro(step.title)}
     <div class="form">${step.cols.map((c) => `<label><span class="mono">${c.label}</span><input data-f="${c.k}" value="${esc(pr[c.k] || '')}" placeholder="${esc(c.ph)}" ${c.url ? 'type="url" spellcheck="false"' : ''}>${c.hint ? `<small>${c.hint}</small>` : ''}</label>`).join('')}</div>
-    <p class="note" style="margin-top:24px">Para hacerlo con otra URL, pulsa abajo a la izquierda «Descargar mi trabajo» y después «Empezar con otra URL».</p>
     ${credit}`
 }
 
@@ -664,6 +694,16 @@ function renderStep(step, i) {
 // Paso 4: la clasificación de webs. Cada fila es una web con su peso (barra), dónde la cita la IA y, al abrirla,
 // sus páginas. Se puede ver todo junto o por buscador.
 let taskEngine = ''
+// El modo «Tipo de web» arranca apagado, salvo que ya haya webs marcadas en el trabajo guardado.
+const TIPOS = [['competidor', 'Competidor'], ['tienda', 'Tienda o marketplace'], ['comparador', 'Comparador'], ['directorio', 'Directorio'], ['medio', 'Medio o blog'], ['foro', 'Foro o red social']]
+const tipoDe = (web) => (TIPOS.find(([k]) => k === (data.tipos || {})[web]) || [])[0] || ''
+let tiposOn = Object.keys(data.tipos || {}).length > 0
+// Filtro de la lista por tipo: '' (todas), la clave de un tipo, 'tuya' o 'sin' (las que faltan por marcar). Se elige pulsando el recuento.
+let tipoFiltro = ''
+// Desplegable propio del tipo de web: solo uno abierto a la vez; se cierra al pulsar fuera o con Escape, y se abre hacia arriba si abajo no cabe.
+const closeTipos = (except) => document.querySelectorAll('.tipo.is-open').forEach((t) => { if (t !== except) { t.classList.remove('is-open', 'is-up'); t.querySelector('.tipo__btn').setAttribute('aria-expanded', 'false') } })
+document.addEventListener('click', (e) => closeTipos(e.target.closest('.tipo')))
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const o = document.querySelector('.tipo.is-open'); if (o) { closeTipos(); o.querySelector('.tipo__btn').focus() } } })
 const openWebs = new Set()
 // Iconos propios de los buscadores, dibujados aquí: la «G» de Google en color y el símbolo de ChatGPT en el color del texto.
 const ENGINE_ICONS = { ChatGPT: '<svg class="eng-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M22.28 9.82a5.98 5.98 0 0 0-.52-4.91 6.05 6.05 0 0 0-6.51-2.9A6.07 6.07 0 0 0 4.98 4.18a5.98 5.98 0 0 0-4 2.9 6.05 6.05 0 0 0 .74 7.1 5.98 5.98 0 0 0 .51 4.91 6.05 6.05 0 0 0 6.52 2.9A5.98 5.98 0 0 0 13.26 24a6.06 6.06 0 0 0 5.77-4.21 5.99 5.99 0 0 0 4-2.9 6.06 6.06 0 0 0-.75-7.07zm-9.02 12.61a4.48 4.48 0 0 1-2.88-1.04l.14-.08 4.78-2.76a.79.79 0 0 0 .39-.68v-6.74l2.02 1.17a.07.07 0 0 1 .04.05v5.58a4.5 4.5 0 0 1-4.49 4.5zm-9.66-4.13a4.47 4.47 0 0 1-.53-3.01l.14.09 4.78 2.76a.77.77 0 0 0 .78 0l5.84-3.37v2.33a.08.08 0 0 1-.03.06L9.74 19.95a4.5 4.5 0 0 1-6.14-1.65zM2.34 7.9a4.49 4.49 0 0 1 2.37-1.97v5.67a.77.77 0 0 0 .39.68l5.81 3.35-2.02 1.17a.08.08 0 0 1-.07 0l-4.83-2.79A4.5 4.5 0 0 1 2.34 7.87zm16.6 3.86-5.84-3.39 2.02-1.16a.08.08 0 0 1 .07 0l4.83 2.79a4.49 4.49 0 0 1-.68 8.1v-5.67a.79.79 0 0 0-.4-.67zm2.01-3.02-.14-.09-4.77-2.78a.78.78 0 0 0-.79 0L9.41 9.23V6.9a.07.07 0 0 1 .03-.06l4.83-2.79a4.5 4.5 0 0 1 6.68 4.66zM8.31 12.86l-2.02-1.16a.08.08 0 0 1-.04-.06V6.07a4.5 4.5 0 0 1 7.38-3.45l-.14.08L8.7 5.46a.79.79 0 0 0-.39.68zm1.1-2.37 2.6-1.5 2.61 1.5v3l-2.6 1.5-2.61-1.5z"/></svg>', 'Modo IA': '<svg class="eng-ico" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3c-1.6 4.7-6.1 8-11.3 8-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.7-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2c-2 1.5-4.5 2.4-7.2 2.4-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.7-.4-3.9z"/></svg>' }
@@ -686,6 +726,12 @@ function renderTasks() {
         <span class="rank__q"><span class="rank__bar"><span style="width:${Math.round((x.preguntas.size / total) * 100)}%"></span></span><span class="rank__c">${x.preguntas.size} de ${total}</span></span>
         <span class="rank__chev">${CHEVRON}</span>
       </button>
+      ${tiposOn ? `<div class="rank__tipo">${x.tu ? '<span class="qcount">Tuya</span>'
+        : `<div class="tipo" data-tipoweb="${esc(x.web)}">
+            <button class="tipo__btn ${tipoDe(x.web) ? 'is-set' : ''}" aria-haspopup="listbox" aria-expanded="false" aria-label="Tipo de web de ${esc(x.web)}"><span>${tipoDe(x.web) ? TIPOS.find(([k]) => k === tipoDe(x.web))[1] : 'Elige el tipo'}</span>${CHEVRON}</button>
+            <ul class="tipo__menu" role="listbox">${TIPOS.map(([k, l]) => `<li><button role="option" data-val="${k}" aria-selected="${tipoDe(x.web) === k}">${l}${CHECK}</button></li>`).join('')}
+              ${tipoDe(x.web) ? '<li class="tipo__clear"><button role="option" data-val="" aria-selected="false">Quitar el tipo</button></li>' : ''}</ul>
+          </div>`}</div>` : ''}
       <div class="rank__more">
         <div><span class="mono">Páginas citadas</span>
           <ul>${x.urls.map((u) => `<li><a href="${esc(u.url)}" target="_blank" rel="noopener" title="${esc(u.url)}">${esc(u.url)}</a><span>${[...u.engines].map(engIcon).join('')}</span></li>`).join('')}</ul></div>
@@ -693,16 +739,32 @@ function renderTasks() {
           <ul>${[...x.qeng].map(([q, es]) => `<li><p>${esc(q)}</p><span>${[...es].map(engIcon).join('')}</span></li>`).join('')}</ul></div>
       </div>
     </li>`
+  const nTipo = (k) => list.filter((x) => tipoDe(x.web) === k).length
+  const sinMarcar = list.filter((x) => !tipoDe(x.web)).length
+  const cuenta = { tuya: mine ? 1 : 0, sin: sinMarcar, ...Object.fromEntries(TIPOS.map(([k]) => [k, nTipo(k)])) }
+  if (!tiposOn || !cuenta[tipoFiltro]) tipoFiltro = ''
+  const pos = new Map(list.map((x, i) => [x.web, i]))
+  const shown = !tipoFiltro ? list : tipoFiltro === 'tuya' ? [] : list.filter((x) => (tipoFiltro === 'sin' ? !tipoDe(x.web) : tipoDe(x.web) === tipoFiltro))
+  const showMine = mine && (!tipoFiltro || tipoFiltro === 'tuya')
+  const pill = (k, l) => `<button class="qcount ${tipoFiltro === k ? 'is-on' : ''}" data-filtro="${k}" aria-pressed="${tipoFiltro === k}" title="${tipoFiltro === k ? 'Ver todas' : 'Ver solo estas'}">${l} <b>${cuenta[k]}</b></button>`
+  const resumen = tiposOn && (list.length || mine) ? `
+    <p class="tipos-sum">
+      ${mine ? pill('tuya', 'Tuya') : ''}
+      ${TIPOS.filter(([k]) => cuenta[k]).map(([k, l]) => pill(k, l)).join('')}
+      ${sinMarcar ? pill('sin', 'Sin marcar') : ''}
+      ${tipoFiltro ? '<button class="link" data-filtro="">Ver todas</button>' : ''}
+    </p>` : ''
   return `
     ${introPlain('Dónde deberías estar', ['Las webs que cita la IA sobre lo que vendes, de la que más sale a la que menos.'])}
     <div class="rank-head">
       <div class="seg">${[['', 'Todos'], ...ENGINES.map((e) => [e.k, e.k])].map(([k, l]) => `<button class="${taskEngine === k ? 'is-on' : ''}" data-eng="${k}">${l}</button>`).join('')}</div>
-      <button class="link" id="csv-tasks">Exportar a CSV</button>
+      <div class="rank-actions"><button class="link ${tiposOn ? 'is-on' : ''}" id="tipos-toggle" aria-pressed="${tiposOn}">${tiposOn ? 'Ocultar el tipo de web' : 'Tipo de web'}</button>
+        <button class="link" id="csv-tasks">Exportar a CSV</button></div>
     </div>
-    ${list.length ? `<div class="rank-cols"><span></span><span>Web</span><span>Dónde la cita</span><span></span><span>Preguntas en las que sale</span><span></span></div>` : ''}
-    ${list.length || mine ? `<ol class="ranking">${list.map(row).join('')}${mine ? row(mine, 0) : ''}</ol>`
+    ${resumen}
+    ${list.length ? `<div class="rank-cols ${tiposOn ? 'is-tipos' : ''}"><span></span><span>Web</span><span>Dónde la cita</span><span></span><span>Preguntas en las que sale</span><span></span></div>` : ''}
+    ${list.length || mine ? `<ol class="ranking ${tiposOn ? 'is-tipos' : ''}">${shown.map((x) => row(x, pos.get(x.web))).join('')}${showMine ? row(mine, 0) : ''}</ol>`
       : '<p class="qempty">Aparecerá cuando apuntes webs citadas en el paso 03.</p>'}
-    <p class="note">Repite el paso 03 cada pocos meses con las mismas preguntas para ver si empiezas a salir.</p>
     ${credit}`
 }
 function wireTasks(main) {
@@ -713,9 +775,41 @@ function wireTasks(main) {
     b.setAttribute('aria-expanded', openWebs.has(w))
   })
   main.querySelectorAll('[data-eng]').forEach((b) => b.onclick = () => { taskEngine = b.dataset.eng; render() })
+  document.getElementById('tipos-toggle').onclick = () => { tiposOn = !tiposOn; render() }
+  main.querySelectorAll('[data-filtro]').forEach((b) => b.onclick = () => { tipoFiltro = tipoFiltro === b.dataset.filtro ? '' : b.dataset.filtro; render() })
+  main.querySelectorAll('.tipo').forEach((t) => {
+    const btn = t.querySelector('.tipo__btn')
+    const opts = [...t.querySelectorAll('.tipo__menu button')]
+    const open = () => {
+      closeTipos(t)
+      t.classList.add('is-open')
+      btn.setAttribute('aria-expanded', 'true')
+      const m = t.querySelector('.tipo__menu')
+      t.classList.toggle('is-up', btn.getBoundingClientRect().bottom + m.offsetHeight + 80 > window.innerHeight && btn.getBoundingClientRect().top > m.offsetHeight + 16)
+      ;(opts.find((o) => o.getAttribute('aria-selected') === 'true') || opts[0]).focus()
+    }
+    btn.onclick = () => (t.classList.contains('is-open') ? closeTipos() : open())
+    btn.onkeydown = (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); open() } }
+    opts.forEach((o, i) => {
+      o.onclick = () => {
+        const w = t.dataset.tipoweb
+        data.tipos = data.tipos || {}
+        o.dataset.val ? (data.tipos[w] = o.dataset.val) : delete data.tipos[w]
+        save(); render()
+        const again = document.querySelector(`.tipo[data-tipoweb="${CSS.escape(w)}"] .tipo__btn`)
+        if (again) again.focus()
+      }
+      o.onkeydown = (e) => {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); opts[(i + (e.key === 'ArrowDown' ? 1 : opts.length - 1)) % opts.length].focus() }
+        if (e.key === 'Tab') closeTipos()
+      }
+    })
+  })
+  const conTipos = tasks().some((t) => tipoDe(t.web))
+  const tipoTxt = (t) => (TIPOS.find(([k]) => k === tipoDe(t.web)) || [])[1] || ''
   document.getElementById('csv-tasks').onclick = () => download('donde-deberias-estar.csv', toCSV(
-    [{ k: 'web', label: 'Web' }, { k: 'veces', label: 'Veces citada' }, { k: 'preg', label: 'Preguntas' }, { k: 'chatgpt', label: 'ChatGPT' }, { k: 'modoia', label: 'Modo IA' }, { k: 'pages', label: 'Páginas citadas' }],
-    tasks().filter((t) => !t.tu).map((t) => ({ ...t, preg: t.preguntas.size, chatgpt: t.engines.ChatGPT || 0, modoia: t.engines['Modo IA'] || 0, pages: t.urls.map((u) => u.url).join(' ') }))))
+    [{ k: 'web', label: 'Web' }, { k: 'veces', label: 'Veces citada' }, { k: 'preg', label: 'Preguntas' }, { k: 'chatgpt', label: 'ChatGPT' }, { k: 'modoia', label: 'Modo IA' }, { k: 'pages', label: 'Páginas citadas' }, ...(conTipos ? [{ k: 'tipo', label: 'Tipo de web' }] : [])],
+    tasks().filter((t) => !t.tu).map((t) => ({ ...t, tipo: tipoTxt(t), preg: t.preguntas.size, chatgpt: t.engines.ChatGPT || 0, modoia: t.engines['Modo IA'] || 0, pages: t.urls.map((u) => u.url).join(' ') }))))
 }
 
 function toCSV(cols, rows) {
@@ -835,12 +929,12 @@ document.getElementById('import-json').onclick = () => document.getElementById('
 document.getElementById('file').onchange = async (e) => {
   const f = e.target.files[0]
   if (!f) return
-  try { data = { ...blank(), ...JSON.parse(await f.text()) }; save(); render() } catch { alert('Ese archivo no es un trabajo guardado con esta herramienta.') }
+  try { data = { ...blank(), ...JSON.parse(await f.text()) }; tiposOn = Object.keys(data.tipos || {}).length > 0; save(); render() } catch { alert('Ese archivo no es un trabajo guardado con esta herramienta.') }
   e.target.value = ''
 }
 document.getElementById('reset').onclick = () => {
   if (!confirm('¿Empezar con otra URL? Se borra todo lo apuntado. Si quieres conservarlo, cancela y pulsa antes «Descargar mi trabajo».')) return
-  data = blank(); save(); view = 'productos'; render()
+  data = blank(); tiposOn = false; save(); view = 'productos'; render()
 }
 
 render()
