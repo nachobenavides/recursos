@@ -695,7 +695,7 @@ function renderStep(step, i) {
 // sus páginas. Se puede ver todo junto o por buscador.
 let taskEngine = ''
 // El modo «Tipo de web» arranca apagado, salvo que ya haya webs marcadas en el trabajo guardado.
-const TIPOS = [['competidor', 'Competidor'], ['tienda', 'Tienda o marketplace'], ['comparador', 'Comparador'], ['directorio', 'Directorio'], ['medio', 'Medio o blog'], ['foro', 'Foro o red social']]
+const TIPOS = [['competidor', 'Competidor'], ['tienda', 'Tienda o marketplace'], ['comparador', 'Comparador'], ['directorio', 'Directorio'], ['medio', 'Medio o blog'], ['foro', 'Foro o red social'], ['otro', 'Otro']]
 const tipoDe = (web) => (TIPOS.find(([k]) => k === (data.tipos || {})[web]) || [])[0] || ''
 let tiposOn = Object.keys(data.tipos || {}).length > 0
 // Filtro de la lista por tipo: '' (todas), la clave de un tipo, 'tuya' o 'sin' (las que faltan por marcar). Se elige pulsando el recuento.
@@ -750,7 +750,7 @@ function renderTasks() {
   const resumen = tiposOn && (list.length || mine) ? `
     <p class="tipos-sum">
       ${mine ? pill('tuya', 'Tuya') : ''}
-      ${TIPOS.filter(([k]) => cuenta[k]).sort((a, b) => cuenta[b[0]] - cuenta[a[0]]).map(([k, l]) => pill(k, l)).join('')}
+      ${TIPOS.filter(([k]) => cuenta[k]).sort((a, b) => (a[0] === 'otro') - (b[0] === 'otro') || cuenta[b[0]] - cuenta[a[0]]).map(([k, l]) => pill(k, l)).join('')}
       ${sinMarcar ? pill('sin', 'Sin marcar') : ''}
       ${tipoFiltro ? '<button class="link" data-filtro="">Ver todas</button>' : ''}
     </p>` : ''
@@ -866,7 +866,7 @@ function fromCSV(cols, rows) {
 // No tiene botón propio: se abre con «Abrir un trabajo guardado», que admite el trabajo descargado (.json) o esta hoja (.csv).
 const HOJA = { pregunta: ['pregunta', 'preguntas'], buscador: ['donde', 'buscador', 'ia'], url: ['url citada', 'url', 'fuente', 'url que cita', 'enlace'], tipo: ['tipo', 'tipo de web'], origen: ['consulta de origen', 'origen'] }
 const engineOf = (x) => { const n = norm(x); return /chatgpt|openai/.test(n) ? 'ChatGPT' : /google|modo ia|resumen|overview/.test(n) ? 'Modo IA' : '' }
-const tipoOf = (x) => { const n = norm(x); return (TIPOS.find(([k, l]) => n === k || n === norm(l)) || [/competi/.test(n) ? 'competidor' : /tienda|marketplace/.test(n) ? 'tienda' : /compara/.test(n) ? 'comparador' : /directorio/.test(n) ? 'directorio' : /medio|blog|prensa/.test(n) ? 'medio' : /foro|red/.test(n) ? 'foro' : ''])[0] }
+const tipoOf = (x) => { const n = norm(x); return (TIPOS.find(([k, l]) => n === k || n === norm(l)) || [/competi/.test(n) ? 'competidor' : /tienda|marketplace/.test(n) ? 'tienda' : /compara/.test(n) ? 'comparador' : /directorio/.test(n) ? 'directorio' : /medio|blog|prensa/.test(n) ? 'medio' : /foro|red/.test(n) ? 'foro' : /^otr/.test(n) ? 'otro' : ''])[0] }
 function importHoja(rows) {
   const at = rows.findIndex((r) => r.some((h) => HOJA.pregunta.includes(norm(h))))
   if (at < 0) return null
