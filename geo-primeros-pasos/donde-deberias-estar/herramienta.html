@@ -540,7 +540,7 @@ function renderGuide() {
     { t: 'Exporta las consultas', sub: 'Exportar → Descargar CSV. Descomprime el ZIP: necesitas el archivo Consultas.' },
     { t: 'Copia el prompt y pásaselo a tu IA', sub: 'Adjunta también el archivo Consultas.',
       do: `<div class="filled"><pre id="filled">${filledPrompt(true)}</pre><div class="filled-foot"><button class="btn btn--primary btn--sm" id="copy-filled">Copiar prompt</button></div></div>` },
-    { t: 'Importa el CSV que te ha dado la IA', sub: 'Guarda su respuesta como archivo .csv e impórtalo. Después, borra las preguntas que tu cliente nunca haría.',
+    { t: 'Importa el CSV que te ha dado la IA', sub: 'Guarda su respuesta como archivo .csv e impórtalo. Después, borra las preguntas que tu cliente nunca haría. Si ya lo tienes hecho a mano, importa tu hoja con las columnas Pregunta, Dónde y URL citada: trae también las fuentes.',
       do: '<button class="btn btn--secondary btn--sm" data-import>Importar CSV</button>' },
   ]
   return `<ol class="guide">${items.map((it, j) => `
@@ -831,8 +831,9 @@ function parseCSV(text) {
     .filter((l) => !/^\s*```/.test(l) && !/^\s*\|?\s*:?-{3,}/.test(l))
     .map((l) => /^\s*\|.*\|\s*$/.test(l) ? l.trim().slice(1, -1).split('|').map((c) => c.trim()).join(';') : l)
     .join('\n').trim()
-  // Se pide punto y coma; si no aparece en ninguna línea, el CSV va con comas.
-  const sep = text.includes(';') ? ';' : ','
+  // Se pide punto y coma; manda la primera línea (la cabecera): si va con comas o tabuladores, como al exportar una hoja de cálculo, se usan esos.
+  const first = text.split('\n').find((l) => l.trim()) || ''
+  const sep = first.includes(';') ? ';' : first.includes('\t') ? '\t' : first.includes(',') ? ',' : text.includes(';') ? ';' : ','
   const rows = [[]]
   let cur = '', q = false
   for (let i = 0; i < text.length; i++) {
@@ -859,6 +860,38 @@ function fromCSV(cols, rows) {
   const map = cols.map((c) => head.findIndex((h) => [norm(c.label), norm(c.k)].includes(norm(h))))
   // Una línea suelta sin separador (lo que la IA añada después, como «¿Quieres más?») no es una fila.
   return body.filter((r) => head.length < 2 || r.length > 1).map((r) => Object.fromEntries(cols.map((c, j) => [c.k, map[j] < 0 ? '' : (r[map[j]] || '').trim()])))
+}
+// La hoja hecha a mano: una fila por fuente, con la pregunta, dónde se hizo y la URL citada (y, si se quiere, el tipo de web).
+// De una sola vez rellena las preguntas (paso 2), sus fuentes (paso 3) y el tipo de cada web (paso 4). Las demás columnas se ignoran.
+const HOJA = { pregunta: ['pregunta', 'preguntas'], buscador: ['donde', 'buscador', 'ia'], url: ['url citada', 'url', 'fuente', 'url que cita', 'enlace'], tipo: ['tipo', 'tipo de web'], origen: ['consulta de origen', 'origen'] }
+const engineOf = (x) => { const n = norm(x); return /chatgpt|openai/.test(n) ? 'ChatGPT' : /google|modo ia|resumen|overview/.test(n) ? 'Modo IA' : '' }
+const tipoOf = (x) => { const n = norm(x); return (TIPOS.find(([k, l]) => n === k || n === norm(l)) || [/competi/.test(n) ? 'competidor' : /tienda|marketplace/.test(n) ? 'tienda' : /compara/.test(n) ? 'comparador' : /directorio/.test(n) ? 'directorio' : /medio|blog|prensa/.test(n) ? 'medio' : /foro|red/.test(n) ? 'foro' : ''])[0] }
+function importHoja(rows) {
+  const at = rows.findIndex((r) => r.some((h) => HOJA.pregunta.includes(norm(h))))
+  if (at < 0) return null
+  const [head, ...body] = rows.slice(at)
+  const col = Object.fromEntries(Object.entries(HOJA).map(([k, names]) => [k, head.findIndex((h) => names.includes(norm(h)))]))
+  if (col.url < 0) return null
+  const cell = (r, k) => (col[k] < 0 ? '' : (r[col[k]] || '').trim())
+  const mine = domain(product().url)
+  const out = { preguntas: 0, fuentes: 0, fuera: 0 }
+  let q = '', e = ''
+  for (const r of body) {
+    // Quien deja en blanco la pregunta o el sitio en las filas siguientes quiere decir «la misma de arriba».
+    if (cell(r, 'pregunta')) { q = cell(r, 'pregunta'); e = '' }
+    if (cell(r, 'buscador')) e = engineOf(cell(r, 'buscador'))
+    if (!q) continue
+    let row = data.preguntas.find((x) => norm(x.pregunta || '') === norm(q))
+    if (!row) { row = { pregunta: q, origen: cell(r, 'origen') }; data.preguntas.push(row); out.preguntas++ }
+    const raw = cell(r, 'url')
+    if (!raw) continue
+    const u = cleanUrl(raw)
+    if (!u || !e) { out.fuera++; continue }
+    if (!data.fuentes.some((f) => f.pregunta === row.pregunta && f.buscador === e && f.url === u)) { data.fuentes.push({ pregunta: row.pregunta, buscador: e, url: u, web: domain(u) }); out.fuentes++ }
+    const t = tipoOf(cell(r, 'tipo'))
+    if (t && domain(u) !== mine) { data.tipos = data.tipos || {}; data.tipos[domain(u)] = t }
+  }
+  return out
 }
 function pickCSV(done) {
   const input = document.createElement('input')
@@ -912,6 +945,17 @@ function render() {
   wireIntro(main)
   if (step.guide) wireGuide(main)
   main.querySelectorAll('[data-import]').forEach((imp) => imp.onclick = () => pickCSV((rows) => {
+    // En el paso 2, una hoja con la columna de la URL citada trae también las fuentes: se importa todo de una vez.
+    const hoja = step.id === 'preguntas' ? importHoja(rows) : null
+    if (hoja) {
+      if (!hoja.preguntas && !hoja.fuentes && !hoja.fuera) { alert('La hoja no trae ninguna fila nueva.'); return }
+      const list = data.checks.preguntas ||= []; if (!list.includes(4)) list.push(4)
+      tiposOn = Object.keys(data.tipos || {}).length > 0
+      if (hoja.fuentes) view = 'tareas'
+      save(); render()
+      if (hoja.fuera) alert(`He importado ${hoja.fuentes} ${hoja.fuentes === 1 ? 'fuente' : 'fuentes'}. Se ${hoja.fuera === 1 ? 'ha quedado fuera 1 fila' : `han quedado fuera ${hoja.fuera} filas`}: la URL no es la de la fuente o no pone si es ChatGPT o Google.`)
+      return
+    }
     const added = fromCSV(step.cols, rows)
     if (!added.length) { alert('No he encontrado columnas que encajen. La primera fila del CSV tiene que ser la cabecera: ' + step.cols.map((c) => c.label).join(';')); return }
     data[step.id].push(...added)
